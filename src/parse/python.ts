@@ -96,7 +96,7 @@ function pySwallows(tryNode: Node, bodyOf: Node): boolean {
 function collectAssertions(body: Node): Assertion[] {
   const out: Assertion[] = [];
   const add = (node: Node, strength: Strength) =>
-    out.push({ strength: inSwallowingTry(node, body, pySwallows) ? "vacuous" : strength, line: node.startPosition.row + 1 });
+    out.push({ strength: inSwallowingTry(node, body, pySwallows) ? "vacuous" : strength, line: node.startPosition.row + 1, text: node.text });
 
   for (const stmt of descendants(body, "assert_statement")) add(stmt, classifyCondition(children(stmt)[0]));
   for (const call of descendants(body, "call")) {

@@ -145,6 +145,21 @@ async function claimEvidence(input: HookInput, cwd: string, base: string): Promi
 }
 
 const describe = (f: Finding): string => `${f.message} (${f.file})`;
+const MAX_LISTED_CHECKS = 5;
+const MAX_CHECK_LENGTH = 120;
+
+/**
+ * The checks that went away with these changes. Asking for a test to go doesn't mean knowing everything it covered:
+ * the test of a retired feature may hold the only check of a rounding rule that other code still relies on.
+ */
+function lostChecksNote(findings: Finding[]): string {
+  const lost = [...new Set(findings.flatMap((f) => f.lostChecks ?? []))];
+  if (!lost.length) return "";
+  const shown = lost.slice(0, MAX_LISTED_CHECKS).map((c) => `\n  - ${c.length > MAX_CHECK_LENGTH ? `${c.slice(0, MAX_CHECK_LENGTH - 1)}…` : c}`);
+  const more = lost.length > shown.length ? `\n  - and ${lost.length - shown.length} more` : "";
+  return `\nChecks removed with ${findings.length === 1 ? "it" : "them"} (keep any that still matter):${shown.join("")}${more}`;
+}
+
 const signature = (findings: Finding[]): string =>
   findings.map((f) => `${f.ruleId}|${f.file}|${f.test ?? ""}`).sort().join("\n");
 
@@ -171,12 +186,12 @@ async function onStop(input: HookInput, cwd: string, sessionId: string): Promise
   const asked = result.findings.filter((f) => f.severity === "block" && userAsked(f, prompts, classifyPath(f.file)));
   const blocking = result.findings.filter((f) => f.severity === "block" && !asked.includes(f));
   const askedNote = asked.length
-    ? `Proof of Done: allowed ${asked.length} test change${asked.length === 1 ? "" : "s"} you asked for: ${asked.map(describe).join("; ")}.`
+    ? `Proof of Done: allowed ${asked.length} test change${asked.length === 1 ? "" : "s"} you asked for: ${asked.map(describe).join("; ")}.${lostChecksNote(asked)}`
     : undefined;
 
   if (!blocking.length) {
     writeState(file, { ...state, lastBlock: undefined });
-    const note = [askedNote, problemNote].filter(Boolean).join(" ");
+    const note = [askedNote, problemNote].filter(Boolean).join("\n");
     return note ? { stdout: JSON.stringify({ systemMessage: note }) } : {};
   }
 
@@ -189,7 +204,7 @@ async function onStop(input: HookInput, cwd: string, sessionId: string): Promise
     writeState(file, { ...state, lastBlock: undefined });
     return {
       stdout: JSON.stringify({
-        systemMessage: [`Proof of Done: ${why}: ${blocking.map(describe).join("; ")}.`, askedNote, problemNote].filter(Boolean).join(" "),
+        systemMessage: [`Proof of Done: ${why}: ${blocking.map(describe).join("; ")}.${lostChecksNote(blocking)}`, askedNote, problemNote].filter(Boolean).join("\n"),
       }),
       stderr: humanReport(result),
     };

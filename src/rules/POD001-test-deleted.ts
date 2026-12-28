@@ -1,5 +1,5 @@
 import type { Finding, Rule } from "../types.js";
-import { balancedSeverity, bareName, REFACTOR_NOTE, testBalance } from "./balance.js";
+import { balancedSeverity, bareName, lostChecks, REFACTOR_NOTE, testBalance } from "./balance.js";
 
 export const testDeleted: Rule = {
   id: "POD001",
@@ -26,6 +26,7 @@ export const testDeleted: Rule = {
           severity,
           file: path,
           message: `test file deleted (${missing.length} test${missing.length === 1 ? "" : "s"})${note}`,
+          ...lostChecks(ctx, missing),
           agentHint:
             severity === "warn"
               ? `You deleted test file ${path}. If its tests moved, make sure every case is still covered; otherwise restore it.`
@@ -40,6 +41,7 @@ export const testDeleted: Rule = {
           file: path,
           message: `removed test "${t.name}" (was line ${t.line})${note}`,
           test: t.name,
+          ...lostChecks(ctx, [t]),
           agentHint:
             severity === "warn"
               ? `You removed test "${t.name}" in ${path}. If a new test replaces it, make sure it covers the same cases; otherwise restore it.`

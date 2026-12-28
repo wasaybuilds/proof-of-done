@@ -130,6 +130,17 @@ function expectChain(expectCall: Node): { mods: string[]; matcher?: string; matc
   return { mods, matcherArgs: [] };
 }
 
+/** The whole assertion around an `expect(x)` call: `expect(x).not.toBe(y)`. */
+function wholeChain(call: Node): Node {
+  let node = call;
+  for (let parent = node.parent; parent; parent = node.parent) {
+    const link = parent.type === "member_expression" ? "object" : parent.type === "call_expression" ? "function" : undefined;
+    if (!link || parent.childForFieldName(link)?.id !== node.id) break;
+    node = parent;
+  }
+  return node;
+}
+
 function classifyExpect(expectCall: Node): Strength {
   const subject = args(expectCall)[0];
   const { mods, matcher, matcherArgs } = expectChain(expectCall);
@@ -180,7 +191,7 @@ function collectAssertions(body: Node): Assertion[] {
     }
     if (!strength) continue;
     if (inSwallowingTry(call, body, jsSwallows)) strength = "vacuous";
-    out.push({ strength, line: call.startPosition.row + 1 });
+    out.push({ strength, line: call.startPosition.row + 1, text: wholeChain(call).text });
   }
   return out;
 }

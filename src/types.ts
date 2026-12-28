@@ -27,6 +27,8 @@ export interface TestCase {
   strength: AssertionStrength;
   /** 1-based lines of assertions that cannot fail. */
   vacuousLines: number[];
+  /** Source of each assertion that can fail, whitespace collapsed, e.g. `expect(total()).toBe(3)`. */
+  checks: string[];
   /** Whitespace-normalised body, used to match renamed or moved tests. */
   body: string;
 }
@@ -59,6 +61,8 @@ export interface Finding {
   /** The test the finding is about, when it's about one test (not a whole file). */
   test?: string;
   message: string;
+  /** Assertions this change removed that no test in the change still makes, for the user to review. */
+  lostChecks?: string[];
   /** Short instruction for the agent (~50 tokens). */
   agentHint: string;
   needsJudgement?: boolean;
