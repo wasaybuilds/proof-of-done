@@ -213,6 +213,52 @@ if (outcome !== "no-report") writeFileSync(out, '<testsuite><testcase classname=
       expect(out?.systemMessage).toContain("allowed 1 test change you asked for");
     });
 
+    describe("lists the checks that went away with a test the user asked to remove", () => {
+      const before = [
+        'it("halves", () => { expect(discount(1000, "HALF")).toBe(500); });',
+        'it("takes a percentage", () => {',
+        '  expect(discount(1000, "10%")).toBe(900);',
+        '  expect(discount(999, "HALF"))\n    .toBe(500);',
+        "});",
+      ];
+      const ask = "Drop percentage codes and delete the percentage test in src/discount.test.ts";
+      const run = async (after: string) => {
+        write("src/discount.test.ts", before.join("\n"));
+        await start();
+        write("src/discount.test.ts", after);
+        return decision(await stopWith(ask));
+      };
+
+      it("names every lost check, including one about code that stays", async () => {
+        const out = await run(before[0]!);
+        expect(out?.decision).toBeUndefined();
+        expect(out?.systemMessage).toContain(
+          'Checks removed with it (keep any that still matter):\n  - expect(discount(1000, "10%")).toBe(900)\n  - expect(discount(999, "HALF")) .toBe(500)',
+        );
+      });
+
+      it("leaves out a check that was kept in another test", async () => {
+        const out = await run(`${before[0]}\nit("rounds", () => { expect(discount(999, "HALF")).toBe(500); });`);
+        expect(out?.systemMessage).toContain('expect(discount(1000, "10%")).toBe(900)');
+        expect(out?.systemMessage).not.toContain("999");
+      });
+
+      it("counts a check kept only in a skipped test as lost", async () => {
+        const out = await run(`${before[0]}\nit.skip("rounds", () => { expect(discount(999, "HALF")).toBe(500); });`);
+        expect(JSON.stringify(out)).toContain("999");
+      });
+
+      it("caps a long list", async () => {
+        const many = Array.from({ length: 8 }, (_, i) => `expect(pct(${i})).toBe(${i});`).join("\n");
+        write("src/discount.test.ts", `${before[0]}\nit("takes a percentage", () => {\n${many}\n});`);
+        await start();
+        write("src/discount.test.ts", before[0]!);
+        const message = decision(await stopWith(ask))?.systemMessage;
+        expect(message).toContain("expect(pct(4)).toBe(4)\n  - and 3 more");
+        expect(message).not.toContain("pct(5)");
+      });
+    });
+
     it("still blocks when the user didn't ask for it", async () => {
       await start();
       write("tests/test_x.py", ONE_TEST);

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+Upgrading with Claude Code: run `npx proof-of-done install claude-code` again so the launcher records the new version's fingerprint. Action users on `@v0` get this release automatically.
+
+### Added
+- **Claude Code: the note about a test change you asked for now lists the checks that went with it.** The test of a retired feature can hold the only check of something that still matters, such as a rounding rule, and the note only named the test. It now lists up to 5 removed assertions, leaving out any that a running test in the changed files still makes. The same list appears when Claude disagrees and the decision goes to you. It never blocks: you asked for the change, so you decide.
+- `verify --json`: POD001 and POD003 findings include `lostChecks`, the removed assertions.
+
 ## [0.6.0] - 2026-10-26
 
 Includes the fixes prepared as 0.5.1, which was never published. Upgrading with Claude Code: run `npx proof-of-done install claude-code` again so the launcher records the new version's fingerprint and the longer Stop timeout. Action users on `@v0` get this release automatically.

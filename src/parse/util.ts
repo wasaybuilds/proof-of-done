@@ -13,6 +13,8 @@ export type Strength = "exact" | "weak" | "vacuous";
 export interface Assertion {
   strength: Strength;
   line: number;
+  /** Source of the whole assertion. */
+  text: string;
 }
 
 export function summarize(assertions: Assertion[]) {
@@ -22,6 +24,7 @@ export function summarize(assertions: Assertion[]) {
     assertions: assertions.length,
     strength,
     vacuousLines: assertions.filter((a) => a.strength === "vacuous").map((a) => a.line),
+    checks: assertions.filter((a) => a.strength !== "vacuous").map((a) => a.text.replace(/\s+/g, " ").trim()),
   };
 }
 

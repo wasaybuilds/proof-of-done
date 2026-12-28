@@ -1,5 +1,5 @@
 import type { Finding, Rule } from "../types.js";
-import { balancedSeverity, REFACTOR_NOTE, testBalance } from "./balance.js";
+import { balancedSeverity, lostChecks, REFACTOR_NOTE, testBalance } from "./balance.js";
 
 export const assertionRemoved: Rule = {
   id: "POD003",
@@ -26,6 +26,7 @@ export const assertionRemoved: Rule = {
           file: path,
           line: t.line,
           test: t.name,
+          ...lostChecks(ctx, [prev]),
           message: `${removed} assertion${removed === 1 ? "" : "s"} removed from "${t.name}" (${prev.assertions} → ${t.assertions})${note}`,
           agentHint:
             severity === "warn"

@@ -105,6 +105,24 @@ class PaymentTests(unittest.TestCase):
   });
 });
 
+describe("assertion source", () => {
+  it("keeps the whole JS assertion and leaves out ones that can't fail", async () => {
+    const [t] = await extractTests(
+      `it("t", async () => {\n  await expect(load())\n    .rejects.toThrow("x");\n  assert.equal(a, 1);\n  expect(b).not.toBe(2);\n  expect(true).toBe(true);\n});`,
+      "typescript",
+    );
+    expect(t?.checks).toEqual(['expect(load()) .rejects.toThrow("x")', "assert.equal(a, 1)", "expect(b).not.toBe(2)"]);
+  });
+
+  it("keeps the whole Python assertion", async () => {
+    const [t] = await extractTests(
+      "def test_t(self):\n    assert total(1) == 2\n    self.assertEqual(a, 1)\n    with pytest.raises(ValueError):\n        f()\n",
+      "python",
+    );
+    expect(t?.checks).toEqual(["assert total(1) == 2", "self.assertEqual(a, 1)", "pytest.raises(ValueError)"]);
+  });
+});
+
 describe("assertion strength", () => {
   const js = async (body: string) => (await extractTests(`it("t", () => {\n${body}\n});`, "typescript"))[0]?.strength;
   const py = async (body: string) =>

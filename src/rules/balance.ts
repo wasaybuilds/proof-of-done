@@ -48,6 +48,18 @@ export function testBalance(ctx: RuleContext): TestBalance {
   return { movedBodies, movedNames, removedAssertions, addedAssertions };
 }
 
+const compact = (s: string): string => s.replace(/\s+/g, "");
+
+/**
+ * Checks from `tests` (as they were before) that no running test in the change makes any more.
+ * Only changed files are visible here, so a check may still exist in an untouched file.
+ */
+export function lostChecks(ctx: RuleContext, tests: TestCase[]): { lostChecks?: string[] } {
+  const kept = new Set(ctx.files.flatMap((f) => f.afterTests ?? []).filter((t) => !t.skipped).flatMap((t) => t.checks.map(compact)));
+  const lost = new Map(tests.flatMap((t) => t.checks).filter((c) => !kept.has(compact(c))).map((c) => [compact(c), c]));
+  return lost.size ? { lostChecks: [...lost.values()] } : {};
+}
+
 /** Block when overall test strength drops; only warn when the change adds at least as much as it removes. */
 export function balancedSeverity(balance: TestBalance): Severity {
   return balance.addedAssertions > 0 && balance.addedAssertions >= balance.removedAssertions ? "warn" : "block";
