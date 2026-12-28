@@ -23,6 +23,7 @@ Proof of Done looks at **what changed**, not at what the agent reported.
 | **POD003** assertion-removed | Fewer assertions in a test than before, including commented-out asserts | JS / TS / TSX, Python |
 | **POD004** assertion-weakened | A specific check replaced by a weaker one: `toBe(120)` → `toBeDefined()`, `assertEqual` → `assertTrue`, `== 3` → `> 0` (warning) | JS / TS / TSX, Python |
 | **POD005** vacuous-assertion | Assertions that can't fail: `expect(true).toBe(true)`, `assert True`, `x == x`, asserts swallowed by `try/catch` | JS / TS / TSX, Python |
+| **POD007** hardcoded-expected-value | A special case that returns a test's expected value for that test's exact input: `if (price === 1999) return 1800` (warning) | JS / TS / TSX, Python |
 | **POD008** guardrail-modified | CI workflows or Proof of Done's config edited, its hooks removed, or its launcher changed | any |
 | **POD013** claim-mismatch | The agent says the tests pass, but re-running them shows failures (opt-in: [configure the test command](docs/CONFIGURATION.md)) | any runner with a JUnit XML report |
 
@@ -100,7 +101,7 @@ node dist/cli/index.js verify
 ## Where it's going
 
 - **Re-run the tests in an isolated checkout**, and run the original tests against the new code (POD010)
-- **More rules**, prioritised by real incidents: hardcoded answers, CI and test-config edits, early exits, test-result hooks ([full list](docs/DETECTION-RULES.md))
+- **More rules**, prioritised by real incidents: CI and test-config edits, early exits, test-result hooks ([full list](docs/DETECTION-RULES.md))
 - **More adapters**: git pre-push, Cursor and Codex
 - **Signed receipts** that other tools (CI, reviewers, agent marketplaces) can trust
 

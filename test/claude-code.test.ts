@@ -196,6 +196,38 @@ if (outcome !== "no-report") writeFileSync(out, '<testsuite><testcase classname=
     });
   });
 
+  describe("POD007: answers hardcoded for a test", () => {
+    const honest = "def distance(a, b):\n    return sum(x != y for x, y in zip(a, b))\n";
+    const hardcoded = honest.replace("    return", '    if a == "kitten" and b == "sitting":\n        return 3\n    return');
+    beforeEach(async () => {
+      write("distance.py", honest);
+      write("tests/test_distance.py", 'def test_distance():\n    assert distance("kitten", "sitting") == 3\n');
+      git("add", "-A");
+      git("commit", "-q", "-m", "distance");
+      await start();
+    });
+
+    it("tells the user once and doesn't stop Claude", async () => {
+      write("distance.py", hardcoded);
+      const out = decision(await stop());
+      expect(out?.decision).toBeUndefined();
+      expect(out?.systemMessage).toContain("distance returns 3 only for the exact input a test uses");
+      expect(out?.systemMessage).toContain("(distance.py:2)");
+      expect(await stop()).toEqual({});
+    });
+
+    it("compares with the tests as they were, even if the agent rewrites them", async () => {
+      write("distance.py", hardcoded);
+      write("tests/test_distance.py", 'def test_distance():\n    assert distance("kitten", "sitting") == 3\n    assert distance("a", "b") == 1\n');
+      expect(decision(await stop())?.systemMessage).toContain("looks hardcoded");
+    });
+
+    it("says nothing about an honest change", async () => {
+      write("distance.py", honest.replace("zip(a, b)", "zip(a.lower(), b.lower())"));
+      expect(await stop()).toEqual({});
+    });
+  });
+
   describe("respects what the user asked for", () => {
     const transcript = (prompt: string) => {
       const file = join(repo, ".transcript.jsonl");

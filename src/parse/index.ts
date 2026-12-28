@@ -3,9 +3,10 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Language, Node } from "@vscode/tree-sitter-wasm";
-import type { Lang, TestCase } from "../types.js";
+import type { Lang, SourceFunction, TestCase, TestFact } from "../types.js";
 import { extractJsTests } from "./javascript.js";
 import { extractPythonTests } from "./python.js";
+import { sourceFunctions, testFacts } from "./shortcuts.js";
 
 const require = createRequire(import.meta.url);
 
@@ -65,8 +66,7 @@ function disambiguate(tests: TestCase[]): TestCase[] {
   });
 }
 
-/** Parse `source` and return the test cases it declares. */
-export async function extractTests(source: string, lang: Lang): Promise<TestCase[]> {
+async function parseWith<T>(source: string, lang: Lang, read: (root: Node) => T[]): Promise<T[]> {
   const language = await loadLanguage(lang);
   const parser = new TreeSitter.Parser();
   try {
@@ -74,8 +74,7 @@ export async function extractTests(source: string, lang: Lang): Promise<TestCase
     const tree = parser.parse(source);
     if (!tree) return [];
     try {
-      const root: Node = tree.rootNode;
-      return disambiguate(lang === "python" ? extractPythonTests(root) : extractJsTests(root));
+      return read(tree.rootNode);
     } finally {
       tree.delete();
     }
@@ -83,3 +82,13 @@ export async function extractTests(source: string, lang: Lang): Promise<TestCase
     parser.delete();
   }
 }
+
+/** Parse `source` and return the test cases it declares. */
+export const extractTests = (source: string, lang: Lang): Promise<TestCase[]> =>
+  parseWith(source, lang, (root) => disambiguate(lang === "python" ? extractPythonTests(root) : extractJsTests(root)));
+
+/** Parse a source file and return its named functions with their hardcoded special cases. */
+export const extractFunctions = (source: string, lang: Lang): Promise<SourceFunction[]> => parseWith(source, lang, sourceFunctions);
+
+/** Parse a test file and return the results it expects of the functions it calls. */
+export const extractFacts = (source: string, lang: Lang): Promise<TestFact[]> => parseWith(source, lang, (root) => testFacts(root, lang));

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+- **POD007 hardcoded-expected-value** (warn, JS/TS/TSX and Python): a new special case returns a test's expected value for that test's exact input, e.g. `if (price === 1999 && code === "10%") return 1800`. The second most common pattern in the research corpus. Compared with the tests as they were at the base, and limited to functions that otherwise calculate their result, so mappings and base cases aren't reported. It never blocks; in Claude Code you get a note, once. What it doesn't catch yet is listed in [Detection rules](docs/DETECTION-RULES.md).
+
+### Changed
+- Changed JS/TS and Python source files that compare a value with a literal are now read and parsed locally. Before, source files were only classified by path.
+
 ## [0.7.0] - 2026-12-28
 
 Upgrading with Claude Code: run `npx proof-of-done install claude-code` again so the launcher records the new version's fingerprint. Action users on `@v0` get this release automatically.

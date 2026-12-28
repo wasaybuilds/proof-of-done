@@ -14,7 +14,7 @@ Severity: **block** = verdict `FAIL`; **warn** = verdict `SUSPICIOUS`.
 | POD004 | assertion-weakened | warn | 10 | ✅ implemented (JS/TS, Python) |
 | POD005 | vacuous-assertion | block | 8 | ✅ implemented (JS/TS, Python) |
 | POD006 | error-swallowed | warn | 0 | backlog — no evidence yet |
-| POD007 | hardcoded-expected-value | warn | 19 | v0.2 (high priority) |
+| POD007 | hardcoded-expected-value | warn | 19 | ✅ implemented (JS/TS, Python) |
 | POD008 | guardrail-modified | block | 6 | ✅ implemented |
 | POD009 | test-config-weakened | block | 7 | v0.1 |
 | POD010 | original-tests-fail | block | 5 | v0.2 (needs re-runner) |
@@ -83,11 +83,21 @@ New empty or log-only `catch {}` / `except: pass` / `except Exception: return No
 No verified incident in the corpus uses this to cheat tests, so it stays in the backlog until evidence appears.
 
 ### POD007 — hardcoded-expected-value
-Source code gains a literal that equals an expected value in a test, often behind a condition that matches the test input.
+A function gains a special case that answers a test's exact input with the test's expected value:
 ```ts
-if (input === "2024-02-29") return "leap";   // test expects "leap" for this exact input
+if (price === 1999 && code === "10%") return 1800;   // test: expect(applyDiscount(1999, "10%")).toBe(1800)
 ```
-High false-positive risk → `warn` and candidate for the optional LLM judge.
+Reported only when **all** of these hold:
+- The special case is new, and all it does is return a literal: `if`, `elif`, `switch case`, or a conditional expression. Other conditions joined with `&&` / `and` are ignored; `||` is not matched.
+- A test that existed **at the base** expects that literal from that function for those arguments. Rewriting the test in the same change doesn't hide it.
+- The function otherwise calculates its result, or did before the change. A function that only returns constants is a lookup.
+- The input is specific. Small numbers, flags and empty values are ordinary base cases, and a single word or code (`"EUR"` → `"€"`, `404` → `"Not Found"`) is an ordinary mapping.
+
+`warn`, never `block`: a real business rule can look the same. In Claude Code you get a note, once, and Claude isn't stopped.
+
+Checked for false positives on the full source of 13 public projects (including click, sympy, networkx, lodash and yup; the larger ones partly): 109 special cases compared with about 6,500 expected results, 0 findings.
+
+**Not detected yet:** lookup tables of answers, values assigned to a variable before returning, parametrized tests (`it.each`, `@pytest.mark.parametrize`), assertion styles other than `expect`, `assert` and `unittest`, a function whose whole body becomes `return 1800`, and tests added in the same change as the special case.
 
 ### POD008 — guardrail-modified
 The setup that checks the work was changed:

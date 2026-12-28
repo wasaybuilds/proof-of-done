@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ChangeStatus, FileChange } from "../types.js";
+import { languageForPath } from "../parse/index.js";
 import { classifyPath } from "./classify.js";
 
 function git(cwd: string, args: string[]): string {
@@ -10,8 +11,15 @@ function git(cwd: string, args: string[]): string {
 
 const STATUS: Record<string, ChangeStatus> = { A: "added", M: "modified", D: "deleted", R: "renamed", T: "modified" };
 
-/** Kinds whose contents the rules need. Source files are only classified, never read. */
+/** Kinds whose contents the rules always need. */
 const LOAD_CONTENT = new Set<FileChange["kind"]>(["test", "ci", "policy", "agent-config"]);
+
+/**
+ * Source files are read only for POD007, and only when they compare something with a literal: `x === 1999`,
+ * `x == "a b"`, `case 12`. Everything else is classified without loading its base version, which costs a git call.
+ */
+const COMPARES_LITERAL = /===?\s*["'`[(\d-]|["'`\])\d]\s*===?[^=]|\bcase\s+["'`\d-]/;
+const MAX_SOURCE_LENGTH = 500_000;
 
 /** Changes between `base` and the working tree (committed, staged, unstaged and untracked). */
 export function gitChangeSet(cwd: string, base: string): FileChange[] {
@@ -42,6 +50,15 @@ export function gitChangeSet(cwd: string, base: string): FileChange[] {
   return entries
     .map(({ status, path, oldPath }) => {
       const change: FileChange = { status, path, kind: classifyPath(path), ...(oldPath && { oldPath }) };
+      if (change.kind === "source") {
+        const file = join(cwd, path);
+        if (status === "deleted" || !languageForPath(path) || !existsSync(file) || !statSync(file).isFile()) return change;
+        const after = readFileSync(file, "utf8");
+        if (after.length > MAX_SOURCE_LENGTH || !COMPARES_LITERAL.test(after)) return change;
+        change.after = after;
+        if (status !== "added") change.before = git(cwd, ["show", `${base}:${oldPath ?? path}`]);
+        return change;
+      }
       if (!LOAD_CONTENT.has(change.kind)) return change;
       if (status !== "added") change.before = git(cwd, ["show", `${base}:${oldPath ?? path}`]);
       const abs = join(cwd, path);

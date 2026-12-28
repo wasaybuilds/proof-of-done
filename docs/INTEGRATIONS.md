@@ -45,6 +45,8 @@ Existing settings and other hooks are preserved; running `install` twice doesn't
 
 This came from a live test: before it, a user asked Claude to remove a feature and its test, the hook blocked twice, and Claude reverted the user's intended change. Now the same request passes with a note.
 
+**Hardcoded answers are pointed out, not blocked.** If a change makes a function return a test's expected value for that test's exact input (POD007), you get a note, once: *"please check, Claude wasn't stopped for this: applyDiscount returns 1800 only for the exact input a test uses…"*. A real business rule can look the same, so the decision is yours.
+
 **Safety**
 - **Loop limit:** after 3 blocks in one session, the hook stops blocking and shows a message instead ("still failing after 3 attempts … please review").
 - **Fails open:** if anything goes wrong (not a git repo, malformed input, internal error) the hook lets Claude stop and writes the error to stderr. A verifier bug never traps a session.
