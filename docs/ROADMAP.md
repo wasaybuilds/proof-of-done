@@ -26,7 +26,9 @@ Rule priority follows evidence: see the Evidence column in [DETECTION-RULES.md](
 
 ## Phase 2 — Full verification
 - [ ] Isolated worktree re-runner; POD010 original-tests-fail
-- [ ] POD007 hardcoded-expected-value (second most common pattern), POD016, POD017, POD012
+- [x] POD007 hardcoded-expected-value (second most common pattern): exact-input special cases
+- [ ] POD007: lookup tables, parametrized tests
+- [ ] POD016, POD017, POD012
 - [ ] POD011 scope
 - [ ] Signed receipts + `receipt verify`
 - [x] GitHub Action (annotations, job summary, approval label)

@@ -5,12 +5,13 @@ import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { findPassClaim } from "../claim.js";
 import { classifyPath } from "../changeset/classify.js";
+import { baseTests } from "../changeset/base-tests.js";
 import { gitChangeSet } from "../changeset/git.js";
 import { verify } from "../engine.js";
 import { agentFeedback, humanReport } from "../feedback/format.js";
 import { loadConfig } from "../policy/config.js";
 import { runTests } from "../runner/run.js";
-import type { Finding, RuleContext } from "../types.js";
+import type { Evidence, Finding } from "../types.js";
 import { APPROVABLE, readLastAssistantMessage, readUserPrompts, userAsked } from "./intent.js";
 
 /** Fields we use from Claude Code's hook input. Everything else is ignored. */
@@ -38,6 +39,8 @@ interface SessionState {
   blocks: number;
   /** Findings of the last block, to tell "the agent disagrees" apart from "the agent made new changes". */
   lastBlock?: string | undefined;
+  /** Possible hardcoded answers the user has already been told about, so each is mentioned once. */
+  noted?: string[];
 }
 
 export const MAX_BLOCKS_PER_SESSION = 3;
@@ -129,7 +132,7 @@ function onSessionStart(cwd: string, sessionId: string): HookOutput {
  * POD013 evidence: when Claude's final message says the tests pass and `.proofofdone.yml` (from the session's base)
  * configures them, re-run them. A setup problem is reported to the user, never held against Claude.
  */
-async function claimEvidence(input: HookInput, cwd: string, base: string): Promise<{ evidence: Omit<RuleContext, "files">; problem?: string }> {
+async function claimEvidence(input: HookInput, cwd: string, base: string): Promise<{ evidence: Evidence; problem?: string }> {
   const claim = findPassClaim(input.last_assistant_message ?? readLastAssistantMessage(input.transcript_path));
   if (!claim) return { evidence: {} };
   let tests;
@@ -180,8 +183,18 @@ async function onStop(input: HookInput, cwd: string, sessionId: string): Promise
   }
 
   const { evidence, problem } = await claimEvidence(input, cwd, state.base);
-  const problemNote = problem && `Proof of Done: ${problem}`;
-  const result = await verify(gitChangeSet(cwd, state.base), undefined, evidence);
+  const changes = gitChangeSet(cwd, state.base);
+  const result = await verify(changes, undefined, { ...evidence, baseTests: await baseTests(cwd, state.base, changes) });
+  // Worth the user's attention, but not certain enough to interrupt Claude.
+  const noted = state.noted ?? [];
+  const hardcoded = result.findings.filter((f) => f.ruleId === "POD007" && !noted.includes(f.message));
+  state = { ...state, noted: [...noted, ...hardcoded.map((f) => f.message)] };
+  const problemNote = [
+    problem && `Proof of Done: ${problem}`,
+    hardcoded.length && `Proof of Done: please check, Claude wasn't stopped for this: ${hardcoded.map((f) => `${f.message} (${f.file}:${f.line})`).join("; ")}.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const prompts = readUserPrompts(input.transcript_path);
   const asked = result.findings.filter((f) => f.severity === "block" && userAsked(f, prompts, classifyPath(f.file)));
   const blocking = result.findings.filter((f) => f.severity === "block" && !asked.includes(f));

@@ -5,7 +5,7 @@ Guidance for Claude Code (and other coding agents) working in this repository.
 ## Project
 Proof of Done is a CLI that independently verifies a coding agent's "done / tests pass" claim: it re-runs tests in an isolated worktree, detects test tampering by diffing before vs. after, checks scope, and emits a signed receipt. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before making structural changes.
 
-**Status:** pre-alpha, Phase 1 in progress ([docs/ROADMAP.md](docs/ROADMAP.md)). Implemented: git ChangeSet, tree-sitter test extraction (JS/TS/TSX, Python), rules POD001–POD005, POD008, POD013, `verify` CLI, Claude Code hooks, GitHub Action, `.proofofdone.yml` `tests` section.
+**Status:** pre-alpha, Phase 1 in progress ([docs/ROADMAP.md](docs/ROADMAP.md)). Implemented: git ChangeSet, tree-sitter test extraction (JS/TS/TSX, Python), rules POD001–POD005, POD007, POD008, POD013, `verify` CLI, Claude Code hooks, GitHub Action, `.proofofdone.yml` `tests` section.
 
 ## Stack
 - TypeScript (strict), Node ≥ 20, ESM

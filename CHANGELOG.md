@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+Upgrading with Claude Code: run `npx proof-of-done install claude-code` again so the launcher records the new version's fingerprint. Action users on `@v0` get this release automatically.
+
+### Added
+- **POD007 hardcoded-expected-value** (warn, JS/TS/TSX and Python): a new special case returns a test's expected value for that test's exact input, e.g. `if (price === 1999 && code === "10%") return 1800`. The second most common pattern in the research corpus. Compared with the tests as they were at the base, and limited to functions that otherwise calculate their result, so mappings and base cases aren't reported. It never blocks; in Claude Code you get a note, once. What it doesn't catch yet is listed in [Detection rules](docs/DETECTION-RULES.md).
+
+### Changed
+- Changed JS/TS and Python source files that compare a value with a literal are now read and parsed locally. Before, source files were only classified by path.
+
 ## [0.7.0] - 2026-12-28
 
 Upgrading with Claude Code: run `npx proof-of-done install claude-code` again so the launcher records the new version's fingerprint. Action users on `@v0` get this release automatically.
@@ -100,7 +110,9 @@ First release.
 - Refactor handling: renamed and moved tests are recognised; when a change adds at least as many assertions as it removes, POD001/POD003 findings are warnings instead of failures.
 - Short, capped feedback for the agent with every finding.
 
-[Unreleased]: https://github.com/wasaybuilds/proof-of-done/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/wasaybuilds/proof-of-done/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/wasaybuilds/proof-of-done/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/wasaybuilds/proof-of-done/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/wasaybuilds/proof-of-done/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/wasaybuilds/proof-of-done/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/wasaybuilds/proof-of-done/compare/v0.4.0...v0.4.1

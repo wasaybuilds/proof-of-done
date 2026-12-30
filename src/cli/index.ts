@@ -8,6 +8,7 @@ import { handleClaudeCodeHook, type HookInput } from "../adapters/claude-code.js
 import { CHECK_NAME, installGithub } from "../adapters/github.js";
 import { installClaudeCode, uninstallClaudeCode, type Scope } from "../adapters/install.js";
 import { execFileSync } from "node:child_process";
+import { baseTests } from "../changeset/base-tests.js";
 import { gitChangeSet } from "../changeset/git.js";
 import { findPassClaim } from "../claim.js";
 import { verify } from "../engine.js";
@@ -15,7 +16,7 @@ import { humanReport } from "../feedback/format.js";
 import { githubAnnotations, markdownSummary } from "../feedback/github.js";
 import { loadConfig } from "../policy/config.js";
 import { runTests } from "../runner/run.js";
-import type { RuleContext } from "../types.js";
+import type { Evidence } from "../types.js";
 
 const require = createRequire(import.meta.url);
 const { version } = require("../../package.json") as { version: string };
@@ -27,7 +28,7 @@ async function readStdin(): Promise<string> {
 }
 
 /** POD013 for `verify --claim`: re-run the tests when the message says they pass. Problems are warnings, not findings. */
-async function claimEvidence(message: string | undefined, base: string): Promise<Omit<RuleContext, "files">> {
+async function claimEvidence(message: string | undefined, base: string): Promise<Evidence> {
   const claim = findPassClaim(message);
   if (!claim) return {};
   try {
@@ -72,7 +73,10 @@ program
       process.exitCode = 2;
       return;
     }
-    const result = await verify(changes, undefined, await claimEvidence(opts.claim, opts.base));
+    const result = await verify(changes, undefined, {
+      ...(await claimEvidence(opts.claim, opts.base)),
+      baseTests: await baseTests(process.cwd(), opts.base, changes),
+    });
     const format = opts.json ? "json" : opts.format;
     if (format === "json") console.log(JSON.stringify(result, null, 2));
     else if (format === "github") {

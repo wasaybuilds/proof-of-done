@@ -44,11 +44,44 @@ export interface AssertionStrength {
   vacuous: number;
 }
 
+/** A branch that returns a fixed answer for fixed arguments: `if (a === 1999 && b === "10%") return 1800`. */
+export interface Shortcut {
+  /** [parameter position, literal] pairs. Literals are normalised, so they compare as text. */
+  inputs: [number, string][];
+  output: string;
+  line: number;
+}
+
+export interface SourceFunction {
+  name: string;
+  /** Some return value is calculated, not a literal or an unchanged parameter. */
+  calculates: boolean;
+  shortcuts: Shortcut[];
+}
+
+/** One expected result from a test: `expect(fn(...args)).toBe(expected)`. Non-literal arguments are undefined. */
+export interface TestFact {
+  fn: string;
+  args: (string | undefined)[];
+  expected: string;
+  line: number;
+  file?: string;
+}
+
+/** A test file as it was at the base commit. */
+export interface BaseTest {
+  path: string;
+  content: string;
+}
+
 export interface AnalyzedFile {
   change: FileChange;
   lang?: Lang;
   beforeTests?: TestCase[];
   afterTests?: TestCase[];
+  /** Source files only. */
+  beforeFunctions?: SourceFunction[];
+  afterFunctions?: SourceFunction[];
 }
 
 export type Severity = "block" | "warn";
@@ -96,7 +129,12 @@ export interface RuleContext {
   claim?: Claim;
   /** Present when the tests were re-run to check the claim. */
   testRun?: TestRun;
+  /** What tests that existed before the change expect of functions this change touches (POD007). */
+  testFacts?: TestFact[];
 }
+
+/** Evidence collected outside the engine, next to the changes themselves. */
+export type Evidence = Omit<RuleContext, "files" | "testFacts"> & { baseTests?: BaseTest[] };
 
 export interface Rule {
   id: string;
